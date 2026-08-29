@@ -1,0 +1,90 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aiida-mace"
+version = "0.1.0"
+description = "AiiDA plugin for native MACE workflows"
+requires-python = ">=3.10"
+authors = [
+    { name = "zhang yugang" },
+]
+classifiers = [
+    "Framework :: AiiDA",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "aiida-core>=2.7,<3",
+    "ase>=3.28,<4",
+    "PyYAML>=6,<7",
+    "packaging>=24,<26",
+]
+
+[project.optional-dependencies]
+mace = [
+    "mace-torch",
+]
+fpsample = [
+    "fpsample>=0.3.3,<0.4",
+]
+dev = [
+    "pytest>=8,<9",
+    "pytest-cov>=5,<7",
+]
+
+[project.entry-points."aiida.data"]
+"mace.model" = "aiida_mace.data.model:MaceModelData"
+"mace.config" = "aiida_mace.data.config:MaceConfigData"
+"mace.descriptor" = "aiida_mace.data.descriptor:MaceDescriptorData"
+"mace.dataset" = "aiida_mace.data.dataset:MaceDatasetData"
+
+[project.entry-points."aiida.calculations"]
+"mace.evaluate" = "aiida_mace.calculations.evaluate:EvaluateCalculation"
+"mace.foundation_fetch" = "aiida_mace.calculations.foundation_fetch:FoundationModelFetchCalculation"
+"mace.prepare_data" = "aiida_mace.calculations.prepare_data:PrepareDataCalculation"
+"mace.finetuning_select" = "aiida_mace.calculations.finetuning_select:FineTuningSelectCalculation"
+"mace.train" = "aiida_mace.calculations.train:TrainCalculation"
+"mace.model_convert" = "aiida_mace.calculations.model_convert:ModelConvertCalculation"
+"mace.lammps_export" = "aiida_mace.calculations.lammps_export:LammpsExportCalculation"
+"mace.active_learning_md" = "aiida_mace.calculations.active_learning_md:ActiveLearningMDCalculation"
+"mace.plot_train" = "aiida_mace.calculations.plot_train:PlotTrainCalculation"
+"mace.md" = "aiida_mace.calculations.md:MaceMdCalculation"
+"mace.descriptors" = "aiida_mace.calculations.descriptors:MaceDescriptorsCalculation"
+
+[project.entry-points."aiida.parsers"]
+"mace.eval_parser" = "aiida_mace.parsers.evaluate:EvalParser"
+"mace.foundation_fetch_parser" = "aiida_mace.parsers.foundation_fetch:FoundationModelFetchParser"
+"mace.prepare_data_parser" = "aiida_mace.parsers.prepare_data:PrepareDataParser"
+"mace.finetuning_select_parser" = "aiida_mace.parsers.finetuning_select:FineTuningSelectParser"
+"mace.model_convert_parser" = "aiida_mace.parsers.model_convert:ModelConvertParser"
+"mace.train_parser" = "aiida_mace.parsers.train:TrainParser"
+"mace.lammps_export_parser" = "aiida_mace.parsers.lammps_export:LammpsExportParser"
+"mace.active_learning_md_parser" = "aiida_mace.parsers.active_learning_md:ActiveLearningMDParser"
+"mace.plot_train_parser" = "aiida_mace.parsers.plot_train:PlotTrainParser"
+"mace.md_parser" = "aiida_mace.parsers.md:MdParser"
+"mace.descriptors_parser" = "aiida_mace.parsers.descriptors:MaceDescriptorsParser"
+
+[project.entry-points."aiida.workflows"]
+"mace.finetune" = "aiida_mace.workflows.finetune:MaceFineTuneWorkChain"
+"mace.model_prepare" = "aiida_mace.workflows.model_prepare:MaceModelPrepareWorkChain"
+"mace.fps_select" = "aiida_mace.workflows.fps_select:MaceFpsSelectWorkChain"
+"mace.md_fps_select" = "aiida_mace.workflows.md_fps_select:MaceMdFpsSelectWorkChain"
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+filterwarnings = [
+    "ignore::DeprecationWarning:aiida:",
+    "ignore::DeprecationWarning:plumpy:",
+    "ignore:Creating AiiDA configuration folder.*:UserWarning:aiida.manage.configuration.settings",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]

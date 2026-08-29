@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Development environments
+.venv/
+.worktrees/
+uv.lock
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local agent/runtime state
+.omp/
+.superpowers/
+
+# OS/editor
+.DS_Store
+*.swp
+
+# Internal working files excluded from the public projections
+.claude/
+docs/superpowers/
+ai/
+scripts/internal/
+scripts/git-hooks/
+.mirror/
