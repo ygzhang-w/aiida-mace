@@ -8,18 +8,21 @@ import pytest
 pytest_plugins = ["aiida.tools.pytest_fixtures"]
 
 
-def resolve_mace_source_path() -> Path:
-    """Resolve the local upstream MACE checkout used for drift tests."""
+def require_mace_source_path() -> Path:
+    """Return the configured local MACE checkout, or skip the calling test."""
     configured = os.environ.get("MACE_SOURCE_PATH")
-    if configured:
-        return Path(configured)
-    return Path("mace-source-not-configured")
+    if not configured:
+        pytest.skip("Set MACE_SOURCE_PATH to a local MACE checkout for drift tests")
+    path = Path(configured)
+    if not path.exists():
+        pytest.skip(f"MACE_SOURCE_PATH does not exist: {path}")
+    return path
 
 
 @pytest.fixture
 def mace_source_path() -> Path:
     """Return the local upstream MACE checkout used for drift tests."""
-    return resolve_mace_source_path()
+    return require_mace_source_path()
 
 
 @pytest.fixture
