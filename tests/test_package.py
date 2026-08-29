@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 
@@ -22,29 +20,32 @@ def test_version_string():
     assert aiida_mace.__version__.startswith("0.1")
 
 
-def test_mace_source_path_fixture(mace_source_path):
-    """The mace_source_path fixture must return a Path."""
-    from pathlib import Path
-
-    assert isinstance(mace_source_path, Path)
-
-
-def test_mace_source_path_uses_environment(monkeypatch, tmp_path):
-    """Drift tests must take the MACE checkout from MACE_SOURCE_PATH."""
-    from tests.conftest import resolve_mace_source_path
-
-    monkeypatch.setenv("MACE_SOURCE_PATH", str(tmp_path / "mace"))
-    assert resolve_mace_source_path() == tmp_path / "mace"
-
-
-def test_mace_source_path_has_no_personal_default(monkeypatch):
-    """An unset override must not embed a machine-local home path."""
-    from tests.conftest import resolve_mace_source_path
+def test_require_mace_source_path_skips_when_unset(monkeypatch):
+    """Drift tests skip unless the caller configured a checkout."""
+    from tests.conftest import require_mace_source_path
 
     monkeypatch.delenv("MACE_SOURCE_PATH", raising=False)
-    path = resolve_mace_source_path()
-    assert path == Path("mace-source-not-configured")
-    assert "ygzhang" not in str(path)
+    with pytest.raises(pytest.skip.Exception, match="MACE_SOURCE_PATH"):
+        require_mace_source_path()
+
+
+def test_require_mace_source_path_skips_when_missing(monkeypatch, tmp_path):
+    """A configured checkout that is not on disk is a skip, not a fake path."""
+    from tests.conftest import require_mace_source_path
+
+    monkeypatch.setenv("MACE_SOURCE_PATH", str(tmp_path / "missing-mace"))
+    with pytest.raises(pytest.skip.Exception, match="does not exist"):
+        require_mace_source_path()
+
+
+def test_require_mace_source_path_returns_existing_checkout(monkeypatch, tmp_path):
+    """An existing MACE_SOURCE_PATH is the checkout used by drift tests."""
+    from tests.conftest import require_mace_source_path
+
+    checkout = tmp_path / "mace"
+    checkout.mkdir()
+    monkeypatch.setenv("MACE_SOURCE_PATH", str(checkout))
+    assert require_mace_source_path() == checkout
 
 
 def test_tiny_model_file_fixture(tiny_model_file):
