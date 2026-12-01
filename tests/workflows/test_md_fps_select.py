@@ -508,51 +508,52 @@ def test_engine_run_select_submits_with_trajectory_and_same_model() -> None:
 
 def test_engine_md_and_select_codes_carry_independent_scheduler_options() -> None:
     """``md.code`` and ``select.descriptors.code`` keep their own scheduler
-    resources. ``run_md`` records the MD scheduler options verbatim;
-    ``run_select`` records the descriptor scheduler options verbatim.
+    options. Both namespaces carry options in the parsed inputs and are read
+    through the real ``Process.exposed_inputs``, so ``run_md`` must submit the
+    MD options verbatim and ``run_select`` the descriptor options verbatim;
+    taking the other namespace's options fails the assertions.
     """
     from aiida_mace.calculations.md import MaceMdCalculation
 
     md_code = MagicMock(name="md_code")
     descriptors_code = MagicMock(name="descriptors_code")
-
-    md_inputs = AttributeDict(
-        {
-            "code": md_code,
-            "metadata": {
-                "options": {"resources": {"num_machines": 1, "tot_num_mpiprocs": 1}}
-            },
-        }
-    )
-    select_inputs = AttributeDict(
-        {
-            "descriptors": {
-                "code": descriptors_code,
-                "metadata": {
-                    "options": {
-                        "resources": {"num_machines": 1, "tot_num_mpiprocs": 2}
-                    }
-                },
-            },
-        }
-    )
+    # Every value differs between the two codes, so any mixed option shows up.
+    md_options = {
+        "resources": {"num_machines": 1, "tot_num_mpiprocs": 1},
+        "max_wallclock_seconds": 3600,
+    }
+    descriptors_options = {
+        "resources": {"num_machines": 2, "tot_num_mpiprocs": 2},
+        "max_wallclock_seconds": 600,
+    }
 
     wc = make_workchain(
         model=MagicMock(),
         head=Str("Default"),
-        md=AttributeDict(),
-        select=AttributeDict(),
+        md=AttributeDict(
+            {
+                "code": md_code,
+                "metadata": AttributeDict({"options": md_options}),
+            }
+        ),
+        select=AttributeDict(
+            {
+                "descriptors": AttributeDict(
+                    {
+                        "code": descriptors_code,
+                        "metadata": AttributeDict({"options": descriptors_options}),
+                    }
+                ),
+            }
+        ),
     )
     submitted: list[tuple] = []
 
-    md_node = MagicMock(spec=CalcJobNode)
-    md_node.pk = 0
-    md_node.is_finished_ok = True
-    md_node.outputs = AttributeDict({"trajectory": MagicMock()})
-    select_node = MagicMock(spec=WorkChainNode)
-    select_node.pk = 0
-    select_node.is_finished_ok = True
-    select_node.outputs = AttributeDict({})
+    # Real stored children: ``MagicMock(spec=<Node subclass>)`` reads every
+    # class attribute, and aiida-core 2.9 raises ``UnsupportedSchemaError``
+    # on ``CliModel`` for node types without CLI-based creation.
+    md_node, _ = _stored_md_node()
+    select_node, _ = _stored_select_node()
 
     def fake_submit(process_class, **kwargs):
         submitted.append((process_class, kwargs))
@@ -563,11 +564,7 @@ def test_engine_md_and_select_codes_carry_independent_scheduler_options() -> Non
         raise AssertionError(process_class)
 
     wc.submit = fake_submit  # type: ignore[method-assign]
-    wc.exposed_inputs = MagicMock(return_value=md_inputs)  # type: ignore[method-assign]
-    wc.run_md()
-
-    wc.exposed_inputs = MagicMock(return_value=select_inputs)  # type: ignore[method-assign]
-    wc._context["md_process"] = md_node
+    wc.ctx.md_process = wc.run_md()["md_process"]
     wc.run_select()
 
     md_kwargs = next(k for cls, k in submitted if cls is MaceMdCalculation)
@@ -575,14 +572,8 @@ def test_engine_md_and_select_codes_carry_independent_scheduler_options() -> Non
         k for cls, k in submitted if cls is MaceFpsSelectWorkChain
     )
 
-    assert md_kwargs["metadata"]["options"]["resources"]["num_machines"] == 1
-    assert md_kwargs["metadata"]["options"]["resources"]["tot_num_mpiprocs"] == 1
-    assert (
-        select_kwargs["descriptors"]["metadata"]["options"]["resources"][
-            "tot_num_mpiprocs"
-        ]
-        == 2
-    )
+    assert md_kwargs["metadata"]["options"] == md_options
+    assert select_kwargs["descriptors"]["metadata"]["options"] == descriptors_options
     assert md_kwargs["code"] is md_code
     assert select_kwargs["descriptors"]["code"] is descriptors_code
     assert md_code is not descriptors_code
