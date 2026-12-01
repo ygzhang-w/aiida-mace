@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+# setuptools 77 is the first release that accepts an SPDX `license` string.
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "aiida-mace"
 version = "0.1.0"
 description = "AiiDA plugin for native MACE workflows"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.10"
 authors = [
     { name = "zhang yugang" },
@@ -54,6 +57,8 @@ dev = [
 "mace.plot_train" = "aiida_mace.calculations.plot_train:PlotTrainCalculation"
 "mace.md" = "aiida_mace.calculations.md:MaceMdCalculation"
 "mace.descriptors" = "aiida_mace.calculations.descriptors:MaceDescriptorsCalculation"
+"mace.neb" = "aiida_mace.calculations.neb:MaceNebCalculation"
+"mace.relax" = "aiida_mace.calculations.relax:MaceRelaxCalculation"
 
 [project.entry-points."aiida.parsers"]
 "mace.eval_parser" = "aiida_mace.parsers.evaluate:EvalParser"
@@ -67,12 +72,16 @@ dev = [
 "mace.plot_train_parser" = "aiida_mace.parsers.plot_train:PlotTrainParser"
 "mace.md_parser" = "aiida_mace.parsers.md:MdParser"
 "mace.descriptors_parser" = "aiida_mace.parsers.descriptors:MaceDescriptorsParser"
+"mace.neb_parser" = "aiida_mace.parsers.neb:NebParser"
+"mace.relax_parser" = "aiida_mace.parsers.relax:RelaxParser"
 
 [project.entry-points."aiida.workflows"]
 "mace.finetune" = "aiida_mace.workflows.finetune:MaceFineTuneWorkChain"
 "mace.model_prepare" = "aiida_mace.workflows.model_prepare:MaceModelPrepareWorkChain"
 "mace.fps_select" = "aiida_mace.workflows.fps_select:MaceFpsSelectWorkChain"
 "mace.md_fps_select" = "aiida_mace.workflows.md_fps_select:MaceMdFpsSelectWorkChain"
+"mace.neb" = "aiida_mace.workflows.neb:MaceNebWorkChain"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
