@@ -212,6 +212,30 @@ def md_python_code(aiida_code_installed):
     )
 
 @pytest.fixture
+def neb_python_code(aiida_code_installed):
+    """Return an InstalledCode for MaceNebCalculation dry-run tests."""
+    import sys
+
+    return aiida_code_installed(
+        label="mace-neb",
+        default_calc_job_plugin="mace.neb",
+        filepath_executable=sys.executable,
+    )
+
+
+@pytest.fixture
+def relax_python_code(aiida_code_installed):
+    """Return an InstalledCode for MaceRelaxCalculation dry-run tests."""
+    import sys
+
+    return aiida_code_installed(
+        label="mace-relax",
+        default_calc_job_plugin="mace.relax",
+        filepath_executable=sys.executable,
+    )
+
+
+@pytest.fixture
 def descriptor_python_code(aiida_code_installed):
     """Return a Python InstalledCode for MaceDescriptorsCalculation."""
     import sys
