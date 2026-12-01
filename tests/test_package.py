@@ -211,3 +211,65 @@ def test_selection_factories_resolve_public_contract() -> None:
         WorkflowFactory("mace.md_fps_select").__name__
         == "MaceMdFpsSelectWorkChain"
     )
+
+
+EXPECTED_NEB_ENTRY_POINTS = {
+    "aiida.calculations": {
+        "mace.neb": "aiida_mace.calculations.neb:MaceNebCalculation",
+    },
+    "aiida.parsers": {
+        "mace.neb_parser": "aiida_mace.parsers.neb:NebParser",
+    },
+    "aiida.workflows": {
+        "mace.neb": "aiida_mace.workflows.neb:MaceNebWorkChain",
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("group", "expected"), EXPECTED_NEB_ENTRY_POINTS.items()
+)
+def test_neb_entry_points_have_exact_targets(group, expected) -> None:
+    from importlib.metadata import entry_points
+
+    installed = {entry.name: entry for entry in entry_points(group=group)}
+    for name, target in expected.items():
+        assert installed[name].value == target
+        assert installed[name].load().__module__ == target.partition(":")[0]
+
+
+def test_neb_factories_resolve_public_contract() -> None:
+    from aiida.plugins import CalculationFactory, ParserFactory, WorkflowFactory
+
+    assert CalculationFactory("mace.neb").__name__ == "MaceNebCalculation"
+    assert ParserFactory("mace.neb_parser").__name__ == "NebParser"
+    assert WorkflowFactory("mace.neb").__name__ == "MaceNebWorkChain"
+
+
+EXPECTED_RELAX_ENTRY_POINTS = {
+    "aiida.calculations": {
+        "mace.relax": "aiida_mace.calculations.relax:MaceRelaxCalculation",
+    },
+    "aiida.parsers": {
+        "mace.relax_parser": "aiida_mace.parsers.relax:RelaxParser",
+    },
+}
+
+
+@pytest.mark.parametrize(
+    ("group", "expected"), EXPECTED_RELAX_ENTRY_POINTS.items()
+)
+def test_relax_entry_points_have_exact_targets(group, expected) -> None:
+    from importlib.metadata import entry_points
+
+    installed = {entry.name: entry for entry in entry_points(group=group)}
+    for name, target in expected.items():
+        assert installed[name].value == target
+        assert installed[name].load().__module__ == target.partition(":")[0]
+
+
+def test_relax_factories_resolve_public_contract() -> None:
+    from aiida.plugins import CalculationFactory, ParserFactory
+
+    assert CalculationFactory("mace.relax").__name__ == "MaceRelaxCalculation"
+    assert ParserFactory("mace.relax_parser").__name__ == "RelaxParser"

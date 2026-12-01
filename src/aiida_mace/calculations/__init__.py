@@ -13,6 +13,8 @@ from aiida_mace.calculations.prepare_data import PrepareDataCalculation
 from aiida_mace.calculations.train import TrainCalculation
 from aiida_mace.calculations.md import MaceMdCalculation
 from aiida_mace.calculations.descriptors import MaceDescriptorsCalculation
+from aiida_mace.calculations.neb import MaceNebCalculation
+from aiida_mace.calculations.relax import MaceRelaxCalculation
 
 __all__ = [
     "ActiveLearningMDCalculation",
@@ -26,4 +28,6 @@ __all__ = [
     "TrainCalculation",
     "MaceMdCalculation",
     "MaceDescriptorsCalculation",
+    "MaceNebCalculation",
+    "MaceRelaxCalculation",
 ]
