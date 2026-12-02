@@ -22,6 +22,8 @@ class FineTuningSelectCalculation(MaceCalcJob):
     extxyz files.
     """
 
+    command_name = "mace_finetuning_select"
+
     @classmethod
     def define(cls, spec: CalcJobProcessSpec) -> None:
         super().define(spec)
@@ -156,7 +158,7 @@ class FineTuningSelectCalculation(MaceCalcJob):
                 folder.create_file_from_filelike(src, "finetune.xyz")
 
         cmdline: list[str] = [
-            "mace_finetuning_select",
+            self.command_name,
             "--configs_pt", "pretrain.xyz",
             "--output", OUTPUT_FILE,
         ]
@@ -194,4 +196,5 @@ class FineTuningSelectCalculation(MaceCalcJob):
 
         retrieve_list = [OUTPUT_FILE, COMBINED_FILE]
 
-        return self._make_calcinfo(cmdline, retrieve_list)
+        # Preserve the leading command argument for existing console-script Codes.
+        return self._make_calcinfo(cmdline, retrieve_list, keep_legacy_command_arg=True)

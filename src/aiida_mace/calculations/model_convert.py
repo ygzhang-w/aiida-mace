@@ -166,7 +166,7 @@ class ModelConvertCalculation(MaceCalcJob):
             get_command_spec(command_name),
             positional={positional_name: self.INPUT_MODEL},
             parameters=parameters,
-        )[1:]
+        )
         if output_file is None:
             return self._make_calcinfo(command, [])
 

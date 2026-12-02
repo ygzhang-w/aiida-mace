@@ -463,7 +463,7 @@ class TrainCalculation(MaceCalcJob):
         validate_distributed_training(effective, self.inputs.metadata.options)
         cmdline = build_command(
             get_command_spec(self.command_name), parameters=effective
-        )[1:]
+        )
 
         append_text = (
             f"python extract_metadata.py"

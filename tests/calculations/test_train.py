@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import shlex
+
 import pytest
+from aiida.engine.utils import instantiate_process
+from aiida.manage import get_manager
 from aiida.orm import Bool, Dict, Int, SinglefileData, Str
+from aiida.plugins import CalculationFactory
 
 from aiida_mace.data.model import MaceModelData
 
@@ -263,6 +268,45 @@ def test_train_distributed_dry_run(
     assert _value_after(argv, "--launcher") == launcher
     assert _value_after(argv, "--device") == "cuda"
     assert calc_info.codes_info[0].withmpi is True
+
+
+@pytest.mark.parametrize(
+    ("launcher", "mpi_command", "count_flag"),
+    [("slurm", "srun", "-n"), ("mpi", "mpirun", "-np")],
+)
+def test_train_python_code_distributed_submit_script(
+    launcher,
+    mpi_command,
+    count_flag,
+    aiida_profile_clean,
+    aiida_computer,
+    aiida_code_installed,
+    fixture_sandbox,
+    train_xyz_file,
+) -> None:
+    """AiiDA places the Computer's MPI command before Python and the MACE module."""
+    computer = aiida_computer(scheduler_type="core.slurm")
+    computer.set_mpirun_command([mpi_command, count_flag, "{tot_num_mpiprocs}"])
+    python = "/opt/mace/bin/python"
+    code = aiida_code_installed(computer=computer, filepath_executable=python)
+    inputs = _distributed_inputs(
+        launcher=launcher,
+        mace_train_code=code,
+        train_xyz_file=train_xyz_file,
+    )
+    inputs["metadata"]["dry_run"] = True
+    process = instantiate_process(
+        get_manager().get_runner(), CalculationFactory("mace.train"), **inputs,
+    )
+    process.presubmit(fixture_sandbox)
+
+    with fixture_sandbox.open(process.node.get_option("submit_script_filename")) as handle:
+        (line,) = [line for line in handle if "mace.cli.run_train" in line]
+    argv = shlex.split(line)
+    prefix = [mpi_command, count_flag, "2", python, "-m", "mace.cli.run_train"]
+    assert argv[:len(prefix)] == prefix
+    assert "--distributed" in argv
+    assert _value_after(argv, "--launcher") == launcher
 
 
 @pytest.mark.parametrize(

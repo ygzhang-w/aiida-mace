@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from aiida.common import datastructures
@@ -32,8 +33,7 @@ def compose_validators(*validators):
 class MaceCalcJob(CalcJob):
     """Base class for MACE CalcJobs.
 
-    Subclasses set ``command_name`` to a registry key and implement
-    ``prepare_for_submission`` using the helper methods provided here.
+    Subclasses pass the full upstream command to ``_make_calcinfo``.
     """
 
     command_name: str = ""
@@ -79,14 +79,9 @@ class MaceCalcJob(CalcJob):
         return merged
 
     def _build_command(self, typed: dict[str, Any]) -> list[str]:
-        """Build the upstream command argv from merged parameters.
-
-        Returns only the arguments, not the executable name, since AiiDA's
-        ``InstalledCode`` passes ``filepath_executable`` separately.
-        """
+        """Build the full upstream command argv from merged parameters."""
         spec = get_command_spec(self.command_name)
-        argv = build_command(spec, parameters=self._merge_parameters(typed))
-        return argv[1:]  # strip executable name — filepath_executable handles it
+        return build_command(spec, parameters=self._merge_parameters(typed))
 
     def _apply_retrieve_policy(
         self,
@@ -112,15 +107,33 @@ class MaceCalcJob(CalcJob):
 
     def _make_calcinfo(
         self,
-        cmdline: list[str],
+        command: list[str],
         retrieve_list: list[str],
         prepend_text: str = "",
         append_text: str = "",
         remote_symlink_list: list | None = None,
+        *,
+        keep_legacy_command_arg: bool = False,
     ) -> datastructures.CalcInfo:
-        """Construct a CalcInfo with a single CodeInfo entry."""
+        """Resolve arguments for the supplied Code and construct a CalcInfo."""
+        code = self.inputs.code
+        executable = code.get_executable()
+        command_name, *arguments = command
+        if executable.name == command_name:
+            cmdline = command if keep_legacy_command_arg else arguments
+        elif re.fullmatch(r"python(?:3(?:\.[0-9]+)?)?", executable.name):
+            module = get_command_spec(command_name).source_module
+            if module is None:
+                raise ValueError(f"No Python module is registered for {command_name!r}")
+            cmdline = ["-m", module, *arguments]
+        else:
+            raise ValueError(
+                f"Code executable {str(executable)!r} must be Python "
+                f"(python, python3, or python3.N) or {command_name!r}."
+            )
+
         codeinfo = datastructures.CodeInfo()
-        codeinfo.code_uuid = self.inputs.code.uuid
+        codeinfo.code_uuid = code.uuid
         codeinfo.cmdline_params = cmdline
         codeinfo.stdout_name = self.inputs.metadata.options.output_filename
         codeinfo.withmpi = self.inputs.metadata.options.get("withmpi", False)

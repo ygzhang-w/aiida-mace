@@ -74,7 +74,7 @@ All entry points below match [`pyproject.toml`](pyproject.toml).
 
 ### Calculation plugins (`aiida.calculations`)
 
-| Entry point | Class | Executable / Runner | Description |
+| Entry point | Class | MACE command / Python runner | Description |
 | --- | --- | --- | --- |
 | `mace.evaluate` | `aiida_mace.calculations.evaluate:EvaluateCalculation` | `mace_eval_configs` | Evaluate a MACE model on `extxyz` configurations. |
 | `mace.foundation_fetch` | `aiida_mace.calculations.foundation_fetch:FoundationModelFetchCalculation` | Python (`fetch_foundation_model.py`) | Download a registered MACE foundation model (or custom URL) with license gating. |
@@ -122,39 +122,22 @@ All entry points below match [`pyproject.toml`](pyproject.toml).
 
 ## Code Registration
 
-`aiida-mace` uses AiiDA `core.code.installed` codes registered on an existing AiiDA `Computer` (referred to below with the placeholder label `my-computer`).
-
-### Python-runner CalcJobs (`mace.relax`, `mace.neb`, `mace.md`, `mace.descriptors`, `mace.foundation_fetch`)
-
-These CalcJobs stage a bundled Python script into the working directory and execute it directly with a Python interpreter. Point `--filepath-executable` at the Python interpreter in the target environment (`mace-torch` and `ase` are required on the compute resource for `mace.relax`, `mace.neb`, `mace.md`, and `mace.descriptors`; `mace.foundation_fetch` uses the Python standard library):
+Register one `core.code.installed` Code named `mace` on each AiiDA Computer. Point it at the Python interpreter in the execution environment with `mace-torch` and `ase` installed.
 
 ```bash
 verdi code create core.code.installed \
   --non-interactive \
-  --label mace-relax \
+  --label mace \
   --computer my-computer \
   --filepath-executable /path/to/env/bin/python \
-  --default-calc-job-plugin mace.relax \
-  --no-with-mpi
+  --prepend-text 'export PATH="/path/to/env/bin:$PATH"'
 ```
 
-Register codes for `mace.neb`, `mace.md`, `mace.descriptors`, or `mace.foundation_fetch` in the same way by updating `--label` and `--default-calc-job-plugin`. Note that `mace.relax`, `mace.neb`, `mace.md`, and `mace.descriptors` execute as a single Python process and reject `withmpi = True`.
+Pass `mace@my-computer` to any `mace.*` CalcJob builder. The script-based CalcJobs execute their staged Python scripts, and the command-based CalcJobs invoke the corresponding MACE module with `python -m`. The prepend text makes the environment's Python available to jobs that also run a model metadata extraction script.
 
-### Upstream MACE CLI CalcJobs (`mace.train`, `mace.evaluate`, `mace.prepare_data`, `mace.finetuning_select`, `mace.model_convert`, `mace.lammps_export`, `mace.active_learning_md`, `mace.plot_train`)
+Leave the Code's MPI setting unset. Set `metadata.options.withmpi` to `False` for serial jobs. For distributed `mace.train`, set both `distributed` and `metadata.options.withmpi` to `True`, request at least two MPI ranks, and set `launcher` to `slurm` or `mpi` to match the Computer's configured MPI command.
 
-These CalcJobs invoke the upstream MACE console script directly. Point `--filepath-executable` at the corresponding MACE executable on `my-computer`:
-
-```bash
-verdi code create core.code.installed \
-  --non-interactive \
-  --label mace-train \
-  --computer my-computer \
-  --filepath-executable /path/to/env/bin/mace_run_train \
-  --default-calc-job-plugin mace.train \
-  --no-with-mpi
-```
-
-For `mace.model_convert`, register a code pointing to the executable matching the selected `operation` (`mace_convert_device`, `mace_select_head`, `mace_e3nn_cueq`, or `mace_cueq_to_e3nn`).
+A Code pointing directly to a MACE console script is accepted when its executable name matches the command in the table above. For `mace.model_convert`, that command depends on the selected `operation`.
 
 Check all registered codes with:
 
@@ -166,7 +149,7 @@ verdi code list
 
 ### Structure and cell relaxation (`mace.relax`)
 
-Assuming a registered `my-computer` and `mace-relax@my-computer` code (created as shown above), and a local MACE model file at `/path/to/mace.model`:
+This example uses `mace@my-computer` and a local model file at `/path/to/mace.model`.
 
 ```python
 from aiida import load_profile
@@ -181,7 +164,7 @@ MaceModelData = DataFactory("mace.model")
 MaceRelaxCalculation = CalculationFactory("mace.relax")
 
 builder = MaceRelaxCalculation.get_builder()
-builder.code = load_code("mace-relax@my-computer")
+builder.code = load_code("mace@my-computer")
 builder.model = MaceModelData.from_local("/path/to/mace.model")
 builder.structure = StructureData(ase=bulk("Cu", "fcc", a=3.6, cubic=True))
 builder.fmax = Float(0.05)
@@ -213,7 +196,7 @@ from aiida.plugins import WorkflowFactory
 MaceNebWorkChain = WorkflowFactory("mace.neb")
 
 builder = MaceNebWorkChain.get_builder()
-builder.neb.code = load_code("mace-neb@my-computer")
+builder.neb.code = load_code("mace@my-computer")
 builder.neb.model = model  # MaceModelData node
 builder.neb.initial = initial_structure  # StructureData node
 builder.neb.final = final_structure  # StructureData node
