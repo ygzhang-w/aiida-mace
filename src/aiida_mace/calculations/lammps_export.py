@@ -123,7 +123,7 @@ class LammpsExportCalculation(MaceCalcJob):
             get_command_spec(self.command_name),
             positional={"model_path": self.MODEL_FILE},
             parameters=parameters,
-        )[1:]
+        )
 
         # Determine the exact expected artifact.
         expected = (

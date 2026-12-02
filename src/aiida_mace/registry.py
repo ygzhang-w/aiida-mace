@@ -57,6 +57,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_run_train": MACECommandSpec(
         name="mace_run_train",
         executable="mace_run_train",
+        source_module="mace.cli.run_train",
         family=CommandFamily.TRAINING,
         description="Train or fine-tune MACE models.",
         required_flags=("name",),
@@ -272,6 +273,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_eval_configs": MACECommandSpec(
         name="mace_eval_configs",
         executable="mace_eval_configs",
+        source_module="mace.cli.eval_configs",
         family=CommandFamily.EVALUATION,
         description="Evaluate a MACE model on configurations.",
         required_flags=("configs", "model", "output"),
@@ -302,6 +304,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_prepare_data": MACECommandSpec(
         name="mace_prepare_data",
         executable="mace_prepare_data",
+        source_module="mace.cli.preprocess_data",
         family=CommandFamily.PREPROCESSING,
         description="Convert XYZ datasets to sharded HDF5 and statistics.",
         required_flags=("train_file",),
@@ -342,6 +345,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_finetuning_select": MACECommandSpec(
         name="mace_finetuning_select",
         executable="mace_finetuning_select",
+        source_module="mace.cli.fine_tuning_select",
         family=CommandFamily.SELECTION,
         description="Select pretraining configurations for fine-tuning by FPS or random sampling.",
         required_flags=("configs_pt", "output"),
@@ -376,6 +380,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_active_learning_md": MACECommandSpec(
         name="mace_active_learning_md",
         executable="mace_active_learning_md",
+        source_module="mace.cli.active_learning_md",
         family=CommandFamily.MD,
         description="Run committee Langevin MD with uncertainty stopping.",
         required_flags=("config", "model", "output"),
@@ -387,6 +392,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_create_lammps_model": MACECommandSpec(
         name="mace_create_lammps_model",
         executable="mace_create_lammps_model",
+        source_module="mace.cli.create_lammps_model",
         family=CommandFamily.EXPORT,
         description="Export a MACE model for LAMMPS.",
         positional_args=("model_path",),
@@ -398,6 +404,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_convert_device": MACECommandSpec(
         name="mace_convert_device",
         executable="mace_convert_device",
+        source_module="mace.cli.convert_device",
         family=CommandFamily.CONVERSION,
         description="Move a model to a target device.",
         positional_args=("model_file",),
@@ -409,6 +416,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_select_head": MACECommandSpec(
         name="mace_select_head",
         executable="mace_select_head",
+        source_module="mace.cli.select_head",
         family=CommandFamily.CONVERSION,
         description="Extract one head from a multihead model or list available heads.",
         positional_args=("model_file",),
@@ -420,6 +428,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_e3nn_cueq": MACECommandSpec(
         name="mace_e3nn_cueq",
         executable="mace_e3nn_cueq",
+        source_module="mace.cli.convert_e3nn_cueq",
         family=CommandFamily.CONVERSION,
         description="Convert e3nn model to CuEq backend.",
         positional_args=("input_model",),
@@ -431,6 +440,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_cueq_to_e3nn": MACECommandSpec(
         name="mace_cueq_to_e3nn",
         executable="mace_cueq_to_e3nn",
+        source_module="mace.cli.convert_cueq_e3nn",
         family=CommandFamily.CONVERSION,
         description="Convert CuEq model back to e3nn backend.",
         positional_args=("input_model",),
@@ -442,6 +452,7 @@ _COMMAND_SPECS: dict[str, MACECommandSpec] = {
     "mace_plot_train": MACECommandSpec(
         name="mace_plot_train",
         executable="mace_plot_train",
+        source_module="mace.cli.plot_train",
         family=CommandFamily.DIAGNOSTICS,
         description="Plot MACE training metrics.",
         required_flags=("path",),

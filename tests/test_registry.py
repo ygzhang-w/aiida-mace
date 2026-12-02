@@ -227,19 +227,24 @@ def test_unknown_command_reports_available_names() -> None:
 
 
 def test_registry_matches_local_mace_console_scripts(mace_source_path: Path) -> None:
-    """Our registered console scripts must exactly match upstream — no subset check.
-
-    If upstream adds a new ``mace_*`` console script this test will fail
-    visibly, forcing the registry to be updated.
-    """
+    """Check both the registered executable names and their upstream modules."""
     setup_cfg = mace_source_path / "setup.cfg"
     if not setup_cfg.exists():
         pytest.skip(f"Local MACE setup.cfg not found: {setup_cfg}")
     parser = configparser.ConfigParser()
     parser.read(setup_cfg)
     raw = parser["options.entry_points"]["console_scripts"]
-    upstream = {line.split("=")[0].strip() for line in raw.splitlines() if line.strip()}
-    assert registered_console_scripts() == upstream
+    upstream = {}
+    for line in raw.splitlines():
+        if line.strip():
+            name, target = line.split("=", 1)
+            upstream[name.strip()] = target.split(":", 1)[0].strip()
+    # This upstream utility has no corresponding CalcJob.
+    upstream.pop("mace_polar_density_cube", None)
+    registered = {
+        name: COMMAND_SPECS[name].source_module for name in registered_console_scripts()
+    }
+    assert registered == upstream
 
 
 # ── DescriptorAggregation must not expose unsupported "none" string ────

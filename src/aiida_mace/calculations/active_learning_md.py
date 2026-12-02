@@ -136,5 +136,5 @@ class ActiveLearningMDCalculation(MaceCalcJob):
         cmdline = build_command(
             get_command_spec(self.command_name),
             parameters=effective,
-        )[1:]
+        )
         return self._make_calcinfo(cmdline, [self.TRAJECTORY_FILE])
